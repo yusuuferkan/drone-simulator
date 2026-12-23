@@ -12,6 +12,10 @@ const STRIP = { x: -300, z: 90, yaw: 0.12, w: 13, l: 270 };
 const MEADOW = { x: -165, z: 190, yaw: 0.12, w: 170, l: 210 };
 const STREAM = [[-60, -640], [-100, -470], [-20, -360], [10, -250], [90, -170]];
 
+// Ridden-in trail through the woods, also the line of the timber race.
+const TRAIL = [[-200, 118], [-196, 108], [-144, 20], [-60, -60], [-34, -150], [-14, -240]];
+const WEST = [[-222, -190], [-250, -108], [-250, 20], [-225, 120]];
+
 export async function build({ renderer, q }) {
   const n = new Noise2D(21);
   const lake = (x, z) => {
@@ -44,7 +48,8 @@ export async function build({ renderer, q }) {
     const shore = smooth(LEVEL + 1.9, LEVEL + 0.5, h + v);
     const dirt = smooth(0.12, 0.42, v) * 0.55 * smooth(-20, 25, rectDistance(x, z, MEADOW)) + smooth(0.35, 0.6, slope) * 0.5;
     const strip = padMask(x, z, { ...STRIP, w: 18, l: 284 }, 5) * 0.8;
-    return [Math.max(0, 1 - rock - shore - dirt), dirt + strip, rock, shore];
+    const trail = 0.85 * smooth(2.4, 1.1, Math.min(pathDistance(TRAIL, x, z).d, pathDistance(WEST, x, z).d) + v * 1.5);
+    return [Math.max(0, 1 - rock - shore - dirt - trail), dirt + strip + trail, rock, shore];
   };
   const terrain = new Terrain({ size: 1536, n: 769, height, splat, look: { grass: 0xb9c08c, dirt: 0xc8b8a0, rock: 0xb8b8b4, sand: 0xbcb7a8 } });
   const f = terrain.field;
@@ -117,7 +122,7 @@ export async function build({ renderer, q }) {
 
   const clear = (x, z) => Math.min(
     rectDistance(x, z, { ...STRIP, w: 54, l: 390 }), rectDistance(x, z, MEADOW),
-    Math.hypot(x - 5, z - 140) - 62, pathDistance(STREAM, x, z).d - 13, rectDistance(x, z, { x: -76, z: vz, w: 260, l: 12 }),
+    Math.hypot(x - 5, z - 140) - 62, pathDistance(STREAM, x, z).d - 13, pathDistance(TRAIL, x, z).d - 3, pathDistance(WEST, x, z).d - 3, rectDistance(x, z, { x: -76, z: vz, w: 260, l: 12 }),
   );
   const trees = scatterTrees(f, {
     spacing: 8.2, limit: 13000, collision, reach: 730,
@@ -188,7 +193,7 @@ export default {
     },
     {
       id: 'timber-run', type: 'race', name: 'Timber Run', craft: 'swift', laps: 1,
-      gates: [[-200, 110, 3], [-150, 20, 5], [-60, -60, 5], [10, -210, 5], [-6, -300, 6], [-40, -390, 7, 'ring'], [-66, -430, 9, 'ring'], [-96, -480, 8], [-140, -400, 40, 'ring'], [-190, -260, 24, 'ring'], [-250, -110, 12, 'ring'], [-255, 20, 4], [-225, 120, 2.5]],
+      gates: [[-196, 112, 3], [-144, 20, 5], [-60, -60, 5], [-34, -150, 5], [-6, -300, 6], [-40, -390, 7, 'ring'], [-62, -432, 9, 'ring'], [-96, -472, 6], [-150, -404, 46, 'ring'], [-188, -260, 24, 'ring'], [-250, -108, 8, 'ring'], [-249, 20, 6], [-225, 120, 2.5]],
       medals: [62, 80, 110],
     },
     { id: 'pine-freestyle', type: 'freestyle', name: 'Open Session', craft: 'swift', time: 120, medals: [16000, 9000, 4000] },

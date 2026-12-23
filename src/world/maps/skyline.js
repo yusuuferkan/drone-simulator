@@ -269,12 +269,12 @@ export default {
     {
       id: 'roofline', type: 'race', name: 'Roofline', craft: 'swift', laps: 1, surface: true, scale: 1.1,
       spawn: { x: -45, z: 90, yaw: 0, y: 1 },
-      gates: [[-45, 62, 5], [-90, 10, 24, 'ring'], [-180, 0, 14], [-180, -90, 10, 'ring'], [-90, -90, 14], [-45, -135, 6, 'ring'], [0, -90, 14, 'ring'], [90, -90, 14], [135, -45, 12, 'ring'], [90, 0, 12], [90, 90, 13], [45, 130, 14, 'ring'], [-45, 150, 5]],
+      gates: [[-45, 62, 5], [-90, 0, 24, 'ring'], [-184, 4, 18], [-180, -90, 12, 'ring'], [-94, -90, 14], [-55, -135, 6, 'ring'], [-8, -90, 14, 'ring'], [90, -86, 14], [135, -45, 12, 'ring'], [90, 0, 12], [86, 104, 15], [45, 130, 14, 'ring'], [-45, 150, 5]],
       medals: [48, 62, 90],
     },
     {
       id: 'rush-hour', type: 'race', name: 'Under the Line', craft: 'swift', laps: 1, spawn: { x: -45, z: 100, yaw: 0, y: 0.5 },
-      gates: [[-45, 66, 3], [-45, 0, 3], [-45, -60, 3, 'ring'], [-45, -125, 3.4], [-10, -141, 3.6, 'ring'], [45, -130, 3.4], [45, -80, 4], [45, -20, 4, 'ring'], [45, 36, 3.4], [80, 51, 3.4], [122, 51, 3.4, 'ring'], [141, 90, 4], [135, 140, 5, 'ring'], [90, 135, 4], [40, 135, 5], [-20, 140, 5]],
+      gates: [[-47, 66, 3], [-45, 0, 3], [-45, -60, 5, 'ring'], [-45, -125, 3.4], [-10, -139, 3.6, 'ring'], [45, -130, 3.4], [45, -80, 4], [45, -20, 4, 'ring'], [45, 36, 3.4], [80, 51, 3.4], [122, 51, 3.4, 'ring'], [141, 90, 4], [135, 140, 5, 'ring'], [90, 135, 4], [40, 135, 5], [-20, 140, 5]],
       medals: [45, 58, 85],
     },
     { id: 'steel-frame', type: 'freestyle', name: 'Steel Frame', craft: 'swift', time: 120, spawn: { x: 0, z: -50, yaw: 0, y: 0.6 }, medals: [18000, 10000, 4500] },
@@ -282,6 +282,6 @@ export default {
       id: 'line-seven', type: 'film', name: 'Line Seven', craft: 'heron', subject: 'tram', time: 80, speed: 8, surface: true, from: RAIL + 1, path: LOOP,
       spawn: { x: -100, z: 62, yaw: -0.4, y: 1 }, medals: [780, 600, 400],
     },
-    { id: 'penthouse-post', type: 'delivery', name: 'Penthouse Post', craft: 'heron', pickup: [-45, 100], drops: [[90, 12], [-90, 12], [22, 130]], medals: [190, 255, 350] },
+    { id: 'penthouse-post', type: 'delivery', name: 'Penthouse Post', craft: 'heron', pickup: [-45, 84], drops: [[90, 12], [-90, 12], [22, 130]], medals: [190, 255, 350] },
   ],
 };

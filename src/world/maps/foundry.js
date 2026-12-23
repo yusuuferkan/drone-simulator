@@ -6,13 +6,15 @@ import { Builder } from '../builder.js';
 import { Forest, Grass, boulders } from '../vegetation.js';
 import { createWater } from '../water.js';
 import { mulberry32 } from '../../physics/noise.js';
-import { padMask, rectDistance, runway, scatterRocks, scatterTrees } from './common.js';
+import { padMask, rectDistance, runway, scatterRocks, scatterTrees, pathDistance } from './common.js';
 import { Local, PAINTS, assemble, chimney, container, coolingTower, hall, lampPost, lattice, truss, car } from './kit.js';
 
 const Y = 10;
 const POND = 6;
 const STRIP = { x: 300, z: 20, yaw: 0, w: 10, l: 240 };
 const RUST = 0x7a4630;
+
+const HAUL = [[60, 62], [36, 104], [-20, 106], [-66, 96], [-58, 84], [0, 66], [60, 62]];
 
 async function build({ renderer, q }) {
   const n = new Noise2D(9);
@@ -185,7 +187,8 @@ async function build({ renderer, q }) {
   for (let i = 0; i < 46; i++) {
     const x = -30 + r() * 140;
     const z = 60 + r() * 44;
-    b.box('metal', x, Y + 1.1 + r() * 0.5, z, 0.6 + r() * 2.4, 0.3 + r() * 1.2, 0.5 + r() * 2, { rot: new Quaternion(r() * 0.4, r(), r() * 0.4, 1).normalize(), color: [RUST, 0x6e665c, 0x55605c][i % 3] });
+    const road = pathDistance(HAUL, x, z).d < 5 || Math.abs(x) < 4;
+    if (!road) b.box('metal', x, Y + 1.1 + r() * 0.5, z, 0.6 + r() * 2.4, 0.3 + r() * 1.2, 0.5 + r() * 2, { rot: new Quaternion(r() * 0.4, r(), r() * 0.4, 1).normalize(), color: [RUST, 0x6e665c, 0x55605c][i % 3] });
   }
   const K = new Local(b, 0, Y, 0);
   for (let i = 0; i < 7; i++) car(K, 40 + r() * 28, 0.95, 62 + i * 6, r() * 3, r);
@@ -234,12 +237,12 @@ export default {
   missions: [
     {
       id: 'hot-metal', type: 'race', name: 'Hot Metal', craft: 'swift', laps: 2, spawn: { x: 0, z: 84, yaw: 0 },
-      gates: [[0, 62, 3], [0, 20, 6], [0, -28, 10, 'ring'], [0, -76, 5], [-22, -112, 6], [-46, -92, 4], [-46, -40, 4], [-46, 18, 4], [-30, 66, 8, 'ring'], [30, 104, 4], [62, 70, 5], [62, 0, 8, 'ring'], [62, -74, 5], [118, -96, 6], [118, -40, 6, 'ring'], [118, 18, 6], [76, 70, 6], [30, 88, 5]],
+      gates: [[0, 60, 3], [0, 20, 6], [0, -28, 10, 'ring'], [0, -76, 5], [-18, -112, 6], [-46, -92, 4], [-46, -40, 4], [-44, 18, 4], [-30, 66, 8, 'ring'], [30, 104, 4], [62, 70, 5], [60, -2, 8, 'ring'], [62, -74, 5], [118, -96, 6], [118, -40, 6, 'ring'], [118, 18, 6], [76, 70, 6], [30, 88, 5]],
       medals: [70, 92, 130],
     },
     {
       id: 'chimney-sweep', type: 'race', name: 'Tower Sweep', craft: 'swift', laps: 1, spawn: { x: -46, z: 86, yaw: 0 },
-      gates: [[-62, 40, 5], [-88, 0, 5], [-104, -30, 5, 'ring'], { x: -132, z: -58, y: 104, kind: 'ring', flat: 1 }, [-90, -110, 50, 'ring'], [-52, -170, 30], [20, -200, 24, 'ring'], [64, -160, 20], [63, -104, 14, 'ring'], [62, -40, 8], [96, 20, 6], [96, 108, 7, 'ring'], [40, 98, 5]],
+      gates: [[-62, 40, 5], [-98, 2, 5], [-104, -32, 5, 'ring'], { x: -132, z: -58, y: 104, kind: 'ring', flat: 1 }, [-92, -110, 50, 'ring'], [-52, -170, 30], [20, -200, 24, 'ring'], [64, -160, 20], [63, -104, 14, 'ring'], [62, -40, 8], [96, 20, 6], [96, 108, 7, 'ring'], [40, 98, 5]],
       medals: [48, 62, 90],
     },
     { id: 'rust-session', type: 'freestyle', name: 'Rust Session', craft: 'swift', time: 120, medals: [18000, 10000, 4500] },

@@ -6,7 +6,7 @@ import { noiseTexture, waterTexture } from '../render/textures.js';
 import { rgb } from '../render/rgb.js';
 
 /** Lake or sea surface. Depth comes straight from the terrain height field. */
-export function createWater(terrain, level, { size = terrain.size, deep = 0x0a2a30, shallow = 0x3d6b5c, chop = 0.35, flow = [0, 0] } = {}) {
+export function createWater(terrain, level, { size = terrain.size, deep = 0x0a2a30, shallow = 0x3d6b5c, chop = 0.35, flow = [0, 0], rough = 0.06 } = {}) {
   const m = new MeshStandardNodeMaterial({ transparent: true, side: DoubleSide });
   const p = positionWorld;
   const w = waterTexture().nrh;
@@ -24,7 +24,7 @@ export function createWater(terrain, level, { size = terrain.size, deep = 0x0a2a
   const foamN = texture(noiseTexture(), p.xz.div(6).add(time.mul(0.012))).r;
   const foam = smoothstep(0.5, 0.0, depth.add(foamN.mul(0.7)).sub(0.1)).mul(0.55);
   m.colorNode = mix(mix(rgb(shallow), rgb(deep), murk), vec3(0.8), foam);
-  m.roughnessNode = mix(float(0.06), float(0.6), foam).add(smoothstep(100, 1200, dist).mul(0.12));
+  m.roughnessNode = mix(float(rough), float(0.6), foam).add(smoothstep(100, 1200, dist).mul(0.12));
   m.metalnessNode = float(0);
   const fres = pow(float(1).sub(clamp(dot(view, nw), 0, 1)), 4);
   m.opacityNode = clamp(murk.mul(0.96).add(fres).add(foam), 0.0, 1).mul(smoothstep(0.0, 0.12, depth));

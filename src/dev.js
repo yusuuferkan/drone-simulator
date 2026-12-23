@@ -102,11 +102,195 @@ export function install(game) {
     await game.launch({ map, craft, mission });
     game.arm(true);
     const log = [];
-    for (let t = 0; t < max && game.state === 'fly'; t += step) {
+    let mark = '';
+    let idle = 0;
+    for (let t = 0; t < max && game.state === 'fly' && idle < 40; t += step) {
+      const now = `${game.mission.passed ?? game.mission.found ?? game.mission.i ?? t}`;
+      idle = now === mark ? idle + step : 0;
+      mark = now;
       const a = await fly(step, script, { draw });
       log.push([a.pos.map((v) => v.toFixed(0)).join(' '), a.vel, a.crashed ? 'CRASH' : '', game.mission.hud()?.left].join('|'));
     }
     return JSON.stringify([game.state, +game.mission.time.toFixed(2), log]);
+  };
+  /** Quad pilot for race courses: lines up with each gate and routes round obstacles. */
+  window.racer = async (speed = 10) => {
+    const { CollisionWorld } = await import('./physics/colliders.js');
+    let at = -1;
+    let way = [];
+    const list = [];
+    const fly1 = follow(() => way[0], { speed });
+    const slow = follow(() => way[0], { speed: 5 });
+    return (t, s, g) => {
+      const m = g.mission;
+      const w = g.stage.world.collision;
+      const pos = g.craft.body.pos;
+      const V = pos.constructor;
+      const n = new V();
+      const free = (a, b, r = 0.8) => {
+        const len = a.distanceTo(b);
+        for (let d = Math.min(1.5, len); d <= len; d += 0.9) {
+          const p = a.clone().lerp(b, d / len);
+          if (w.terrain.height(p.x, p.z) > p.y - r) return false;
+          for (const q of w.near(p.x, p.z, r, list)) if (CollisionWorld.sphereVs(q, p, r, n) > 0) return false;
+        }
+        return true;
+      };
+      if (m.passed !== at && m.target) {
+        at = m.passed;
+        const G = m.target;
+        const a = G.pos.clone().addScaledVector(G.dir, G.flat ? -8 : -5);
+        const b = G.pos.clone().addScaledVector(G.dir, 5);
+        const from = way[way.length - 1]?.clone() ?? pos.clone().add(new V(0, 2, 0));
+        const via = [];
+        if (!free(from, a)) {
+          let best = 1e9;
+          let pick = null;
+          for (const f of [0, 0.25, 0.5, 0.75, 1]) for (let x = -24; x <= 24; x += 6) for (let z = -24; z <= 24; z += 6) for (let y = 0; y <= 48; y += 6) {
+            const c = from.clone().lerp(a, f).add(new V(x, y, z));
+            const L = from.distanceTo(c) + c.distanceTo(a);
+            if (L < best && free(from, c) && free(c, a)) { best = L; pick = c; }
+          }
+          if (pick) via.push(pick);
+          else (window.noRoute ??= []).push(m.def.id + ' ' + at);
+        }
+        way = [...(pos.distanceTo(from) < 7 ? way.slice(-1) : []), ...via, a, b];
+      }
+      while (way.length > 1 && pos.distanceTo(way[0]) < (way.length === 2 ? 1.7 : 2.2)) way.shift();
+      // Slow down for the line-up, then hold the gate axis.
+      if (way.length === 1 && m.target) {
+        const G = m.target;
+        const d = pos.clone().sub(G.pos);
+        const k = d.dot(G.dir);
+        if (k < 0) way[0].copy(G.pos).addScaledVector(G.dir, 5).addScaledVector(G.side, -d.dot(G.side) * 1.5).addScaledVector(G.top, -d.dot(G.top) * 0.8);
+        else if (k > 1) at = -1; // missed it, line up again
+      }
+      const near = way.length === 1 || pos.distanceTo(way[0]) < 14;
+      (near ? slow : fly1)(t, s, g);
+    };
+  };
+  /** Look for obstacles inside gates, hoops and pads and on the straight lines between them. */
+  window.audit = async (map) => {
+    const { MAPS } = await import('./world/maps/index.js');
+    const { CollisionWorld } = await import('./physics/colliders.js');
+    const out = [];
+    const list = [];
+    for (const def of MAPS[map].missions) {
+      await game.launch({ map, craft: def.craft, mission: def.id });
+      const w = game.stage.world.collision;
+      const V = game.craft.body.pos.constructor;
+      const n = new V();
+      const hit = (p, r) => {
+        if (w.terrain.height(p.x, p.z) > p.y - r) return 'ground';
+        const wl = game.stage.world.waterLevel;
+        if (wl !== undefined && wl !== null && p.y - r < wl) return 'water';
+        for (const s of w.near(p.x, p.z, r + 0.5, list)) if (s.tag !== 'gate' && s.tag !== 'pad' && CollisionWorld.sphereVs(s, p, r, n) > 0) return s.tag || ['box', 'cyl', 'ball'][s.type];
+        return '';
+      };
+      const line = (a, b, r, name) => {
+        const len = a.distanceTo(b);
+        for (let d = 0; d <= len; d += 0.7) {
+          const p = a.clone().lerp(b, d / len);
+          const h = hit(p, r);
+          if (h) return out.push(`${def.id} ${name}: ${h} at ${p.toArray().map((v) => v.toFixed(0))}`);
+        }
+      };
+      const m = game.mission;
+      const start = game.craft.body.pos.clone();
+      start.y += 1;
+      const sh = hit(start, 0.5);
+      if (sh) out.push(`${def.id} spawn: ${sh}`);
+      if (m.gates) {
+        let from = start;
+        m.gates.forEach((g, i) => {
+          const a = g.pos.clone().addScaledVector(g.dir, -4);
+          const b = g.pos.clone().addScaledVector(g.dir, 4);
+          line(a, b, 1.1, `GATE ${i}`);
+          line(from, a, 0.5, `leg ${i}`);
+          from = b;
+        });
+      }
+      if (m.points) m.points.forEach((p, i) => { line(p, m.points[i + 1] || new V(m.strip.x, p.y, m.strip.z), 4, `hoop ${i}`); });
+      if (m.pads) m.pads.forEach((p, i) => { const t = p.clone(); t.y += 14; const b = p.clone(); b.y += 1.6; line(b, t, 1, `pad ${i}`); });
+      if (m.sites) m.sites.forEach((s, i) => { const h = hit(s.aim, 5); if (h) out.push(`${def.id} site ${i}: ${h}`); });
+      if (m.subject) {
+        let last = '';
+        for (let k = 0; k < 400; k++) {
+          m.subject.place(0.5);
+          const p = m.subject.focus.clone();
+          const h = hit(p, 0.5);
+          if (h && h !== last) out.push(`${def.id} subject: ${h} at ${p.toArray().map((v) => v.toFixed(0))}`);
+          last = h;
+        }
+      }
+    }
+    return out.join('\n') || 'clear';
+  };
+  /** Suggest the smallest gate moves that clear a course. Prints rows for the map file. */
+  window.repair = async (map, id, { reach = 14, up = 14, fixed = [] } = {}) => {
+    const { MAPS } = await import('./world/maps/index.js');
+    const { CollisionWorld } = await import('./physics/colliders.js');
+    const { layoutGates } = await import('./game/missions/gates.js');
+    const def = MAPS[map].missions.find((m) => m.id === id);
+    await game.launch({ map, craft: def.craft, mission: id });
+    const st = game.stage;
+    const w = st.world.collision;
+    const V = game.craft.body.pos.constructor;
+    const n = new V();
+    const start = game.craft.body.pos.clone();
+    start.y += 1;
+    const ground = (x, z) => (def.surface ? st.surface(x, z) : st.ground(x, z));
+    const list = [];
+    const p = new V();
+    const count = (a, b, r) => {
+      const len = a.distanceTo(b);
+      let c = 0;
+      for (let d = 0; d <= len; d += 0.8) {
+        p.copy(a).lerp(b, d / len);
+        let bad = w.terrain.height(p.x, p.z) > p.y - r || (st.world.waterLevel != null && p.y - r < st.world.waterLevel);
+        if (!bad) for (const s of w.near(p.x, p.z, r, list)) if (s.tag !== 'gate' && CollisionWorld.sphereVs(s, p, r, n) > 0) { bad = true; break; }
+        if (bad) c++;
+      }
+      return c;
+    };
+    const rows = def.gates.map((g) => (Array.isArray(g) ? [...g] : { ...g }));
+    const opt = { loop: def.laps > 1, scale: def.scale };
+    const cost = (k) => {
+      const gs = layoutGates(rows, ground, opt);
+      const N = gs.length;
+      let c = 0;
+      for (let i = Math.max(0, k - 1); i <= Math.min(N - 1, k + 1); i++) {
+        const g = gs[i];
+        const a = g.pos.clone().addScaledVector(g.dir, -4);
+        const e = g.pos.clone().addScaledVector(g.dir, 4);
+        c += (g.flat ? 0 : 60) * count(a, e, 1.15) + 100 * count(g.pos, g.pos.clone().addScaledVector(g.dir, 0.1), g.size + 0.1);
+        c += 5 * count(i ? gs[i - 1].pos.clone().addScaledVector(gs[i - 1].dir, 4) : start, a, 0.6);
+      }
+      if (k + 2 < N) c += 5 * count(gs[k + 1].pos.clone().addScaledVector(gs[k + 1].dir, 4), gs[k + 2].pos.clone().addScaledVector(gs[k + 2].dir, -4), 0.6);
+      return c;
+    };
+    const notes = [];
+    for (let pass = 0; pass < 2; pass++)
+      for (let k = 0; k < rows.length; k++) {
+        const o = rows[k];
+        if (!Array.isArray(o) || fixed.includes(k)) continue;
+        const was = cost(k);
+        if (!was) continue;
+        let best = [was, o];
+        const D = [];
+        for (let x = -reach; x <= reach; x += 2) for (let z = -reach; z <= reach; z += 2) for (let h = -4; h <= up; h += 2) if (o[2] + h >= 2.4) D.push([x, z, h, Math.hypot(x, z) + Math.abs(h) * 1.5]);
+        D.sort((a, b) => a[3] - b[3]);
+        for (const [x, z, h, d] of D) {
+          if (d >= best[0]) break;
+          rows[k] = [o[0] + x, o[1] + z, o[2] + h, ...o.slice(3)];
+          const c = cost(k) + d;
+          if (c < best[0]) best = [c, rows[k]];
+        }
+        rows[k] = best[1];
+        if (best[1] !== o) notes.push(`${k}: ${was} -> ${best[0].toFixed(0)}`);
+        await new Promise((r) => setTimeout(r));
+      }
+    return JSON.stringify(rows) + ' ' + notes.join(', ');
   };
   /** Free camera still. */
   window.shot = async (p, t, fov = 85) => {

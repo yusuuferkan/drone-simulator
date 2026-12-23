@@ -292,7 +292,7 @@ async function build({ renderer, q }) {
     },
   });
   const forest = new Forest(renderer, trees, { near: q.trees * 0.7 });
-  return assemble({ terrain, collision, b, lights, q, forest, waterLevel: 0, water: createWater(terrain, 0, { chop: 0.35, deep: 0x04101a, shallow: 0x0c2a34 }) });
+  return assemble({ terrain, collision, b, lights, q, forest, waterLevel: 0, water: createWater(terrain, 0, { chop: 0.35, rough: 0.2, deep: 0x04101a, shallow: 0x0c2a34 }) });
 }
 
 export default {
@@ -316,12 +316,12 @@ export default {
   missions: [
     {
       id: 'neon-line', type: 'race', name: 'Lantern Line', craft: 'swift', laps: 1, spawn: { x: -96, z: -170, yaw: -1.57, y: 1 },
-      gates: [[-76, -174, 4], [-20, -174, 4], [0, -205, 5, 'ring'], [0, -240, 8], [19, -262, 5], [57, -240, 5, 'ring'], [57, -200, 5], [95, -174, 5], [150, -174, 5, 'ring'], [214, -140, 6], [214, -85, 6], [240, -45, 9], [200, -36, 6, 'ring'], [120, -40, 6], [40, -40, 5, 'ring'], [-40, -38, 5], [-104, -34, 5]],
+      gates: [[-76, -174, 4], [-36, -175, 5], [-19, -202, 5, 'ring'], [0, -240, 8], [19, -260, 6], [40, -262, 5], [57, -240, 5, 'ring'], [57, -198, 5], [76, -174, 5], [150, -174, 5, 'ring'], [214, -140, 6], [214, -85, 6], [240, -45, 9], [200, -36, 6, 'ring'], [120, -40, 6], [40, -40, 5, 'ring'], [-40, -38, 5], [-104, -34, 5]],
       medals: [52, 68, 100],
     },
     {
       id: 'crane-walk', type: 'race', name: 'Crane Walk', craft: 'swift', laps: 1, spawn: { x: -110, z: -18, yaw: -1.57, y: 1 },
-      gates: [[-86, -18, 5], [-40, -18, 6, 'ring'], [50, -18, 6, 'ring'], [100, -18, 22], [150, -18, 22, 'ring'], [200, 0, 26], { x: 168, z: 25, y: 26 }, { x: 69, z: 25, y: 20, kind: 'ring' }, { x: 11, z: 25, y: 26 }, { x: -60, z: 10, y: 20 }, [-104, -20, 8, 'ring'], [-150, -26, 6], [-150, -70, 6, 'ring'], [-150, -114, 6]],
+      gates: [[-86, -18, 5], [-40, -18, 6, 'ring'], [50, -18, 6, 'ring'], [100, -14, 18], [150, -18, 22, 'ring'], [200, 0, 26], { x: 160, z: 25, y: 27 }, { x: 80, z: 25, y: 26, kind: 'ring' }, { x: 14, z: 22, y: 26 }, { x: -18, z: 6, y: 21 }, { x: -58, z: 4, y: 17, kind: 'ring' }, [-104, -20, 8], [-150, -26, 6], [-150, -70, 6, 'ring'], [-150, -114, 6]],
       medals: [44, 58, 88],
     },
     { id: 'night-shift', type: 'freestyle', name: 'Night Shift', craft: 'swift', time: 120, medals: [18000, 10000, 4500] },
@@ -330,7 +330,7 @@ export default {
       path: [[-90, 110], [0, 90], [120, 100], [230, 140], [240, 200], [150, 230], [20, 220], [-100, 180]],
       spawn: { x: -110, z: -6, yaw: 3.1, y: 2 }, medals: [780, 600, 400],
     },
-    { id: 'night-drop', type: 'delivery', name: 'Night Drop', craft: 'heron', pickup: [-110, -30], drops: [[0, -240], [40, 25, 11], [215, -110]], medals: [190, 255, 350] },
+    { id: 'night-drop', type: 'delivery', name: 'Night Drop', craft: 'heron', pickup: [-110, -30], drops: [[0, -240], [51.6, 25, 11], [215, -110]], medals: [190, 255, 350] },
     { id: 'pier-landing', type: 'landing', name: 'Pier Landing', craft: 'albatross', runway: PIER, side: 1, width: 170, medals: [820, 620, 380] },
     { id: 'bay-watch', type: 'patrol', name: 'Harbour Watch', craft: 'tern', points: [[-152, 300], [90, 310], [330, 330], [270, 130], [40, 150], [-90, 130]], radius: 42, roof: 110, medals: [90, 115, 160] },
   ],

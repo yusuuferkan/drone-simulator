@@ -156,13 +156,13 @@ export default {
     { id: 'bridge-session', type: 'freestyle', name: 'Bridge Session', craft: 'swift', time: 120, spawn: { x: 146, z: 32, yaw: 3.1 }, medals: [16000, 9000, 4000] },
     {
       id: 'dust-trail', type: 'film', name: 'Dust Trail', craft: 'heron', subject: 'truck', time: 75, speed: 7,
-      path: [[78, -92], [98, -132], [150, -148], [206, -128], [222, -84], [196, -34], [142, -22], [96, -44]],
-      spawn: { x: 74, z: -72, yaw: -0.4, y: 7 }, medals: [820, 650, 450],
+      path: [[58, -96], [92, -136], [150, -148], [206, -128], [222, -84], [196, -34], [142, -16], [92, -18], [60, -52]],
+      spawn: { x: 70, z: -78, yaw: 0.9, y: 7 }, medals: [820, 650, 450],
     },
     {
       id: 'rim-supplies', type: 'delivery', name: 'Rim Supplies', craft: 'heron', pickup: [112, -30], drops: [[182, -62], [20, 214], [-120, 60]], medals: [170, 230, 320],
     },
-    { id: 'dry-lake', type: 'landing', name: 'Dry Lake', craft: 'albatross', medals: [850, 650, 400] },
+    { id: 'dry-lake', type: 'landing', name: 'Dry Lake', craft: 'albatross', width: 130, medals: [850, 650, 400] },
     { id: 'canyon-survey', type: 'patrol', name: 'Gorge Survey', craft: 'tern', points: [[-430, -10], [-250, -120], [-70, -30], [60, 150], [362, 14], [334, -176], [130, -70]], radius: 36, roof: 90, medals: [105, 135, 190] },
   ],
 };

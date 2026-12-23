@@ -54,11 +54,11 @@ export function scatterTrees(field, { spacing = 8, seed = 4, limit = 14000, reac
       if (!q || roll > (q.density ?? q)) continue;
       const kind = q.kind || 'conifer';
       const h = (q.h || 14) * (0.62 + s * 0.65);
-      const tint = new Color().setHSL((q.hue ?? 0.27) + (hue - 0.5) * (q.spread ?? 0.05), q.sat ?? 0.16, 0.72 + (s - 0.5) * 0.3);
+      const tint = new Color().setHSL((q.hue ?? 0.27) + (hue - 0.5) * (q.spread ?? 0.05), q.sat ?? 0.16, (q.light ?? 0.72) + (s - 0.5) * 0.3);
       out.push({ x: px, y: y - 0.15, z: pz, h, kind, tint });
       if (out.length >= limit) break;
     }
-  if (collision) for (const t of out) collision.addCylinder(t.x, t.y - 1, t.z, t.h * (t.kind === 'conifer' ? 0.015 : 0.022), t.h * (t.kind === 'conifer' ? 0.88 : 0.55) + 1, 'tree');
+  if (collision) for (const t of out) if (t.kind !== 'shrub') collision.addCylinder(t.x, t.y - 1, t.z, t.h * (t.kind === 'conifer' ? 0.015 : 0.022), t.h * (t.kind === 'conifer' ? 0.88 : 0.55) + 1, 'tree');
   return out;
 }
 
@@ -82,7 +82,7 @@ export function runway(b, field, r, { surface = 'asphalt', paint = 0xe8e2d0 } = 
   const c = Math.cos(r.yaw);
   const s = Math.sin(r.yaw);
   const at = (u, v) => [r.x + u * c + v * s, r.z - u * s + v * c];
-  const y = field.height(r.x, r.z);
+  const y = r.y ?? field.height(r.x, r.z);
   b.box(surface, r.x, y - 0.12, r.z, r.w, 0.3, r.l, { rot: r.yaw, skip: [3] });
   const stripe = (u, v, w, l) => {
     const [x, z] = at(u, v);

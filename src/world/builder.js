@@ -166,7 +166,7 @@ export class Builder {
       g.setIndex(b.p.length / 3 > 65535 ? new BufferAttribute(new Uint32Array(b.i), 1) : new BufferAttribute(new Uint16Array(b.i), 1));
       g.computeBoundingSphere();
       const m = new Mesh(g, material(b.mat));
-      m.castShadow = b.mat !== 'glow';
+      m.castShadow = b.mat !== 'glow' && b.mat !== 'pool';
       m.receiveShadow = true;
       m.matrixAutoUpdate = false;
       m.name = `static:${b.mat}`;

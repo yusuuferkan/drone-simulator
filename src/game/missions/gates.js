@@ -9,7 +9,7 @@ export const GATE = { half: 1.4, ring: 2.3 };
 
 /** Turn [x, z, h, kind] rows into gates that face along the course. */
 export function layoutGates(rows, groundAt, { loop = false, scale = 1 } = {}) {
-  const pts = rows.map((g) => (Array.isArray(g) ? { x: g[0], z: g[1], y: groundAt(g[0], g[1]) + g[2], kind: g[3] || 'square', lift: g[2] } : { kind: 'square', lift: 0, ...g }));
+  const pts = rows.map((g) => (Array.isArray(g) ? { x: g[0], z: g[1], y: groundAt(g[0], g[1]) + g[2], kind: g[3] || 'square', lift: g[2] } : { kind: 'square', lift: 99, ...g }));
   return pts.map((p, i) => {
     const n = pts.length;
     const prev = i > 0 ? pts[i - 1] : loop ? pts[n - 1] : null;
@@ -19,12 +19,20 @@ export function layoutGates(rows, groundAt, { loop = false, scale = 1 } = {}) {
     if (next) d.add(_a.set(next.x - p.x, 0, next.z - p.z).normalize());
     if (d.lengthSq() < 1e-4) d.set(p.x - (prev ?? next).x, 0, p.z - (prev ?? next).z);
     d.normalize();
+    const yaw = p.yaw ?? Math.atan2(-d.x, -d.z);
+    const quat = new Quaternion().setFromAxisAngle(UP, yaw);
+    // `flat: 1` is flown upwards, `flat: -1` is a dive gate.
+    if (p.flat) quat.multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), (p.flat * Math.PI) / 2));
     return {
       pos: new Vector3(p.x, p.y, p.z),
-      dir: d,
-      yaw: p.yaw ?? Math.atan2(-d.x, -d.z),
+      dir: new Vector3(0, 0, -1).applyQuaternion(quat),
+      side: new Vector3(1, 0, 0).applyQuaternion(quat),
+      top: new Vector3(0, 1, 0).applyQuaternion(quat),
+      quat,
+      yaw,
       kind: p.kind,
       lift: p.lift,
+      flat: p.flat,
       size: (p.kind === 'ring' ? GATE.ring : GATE.half) * scale,
     };
   });
@@ -37,9 +45,10 @@ export function crossed(gate, a, b) {
   if (da >= 0 || db < 0) return false;
   const t = da / (da - db);
   _a.copy(a).lerp(b, t).sub(gate.pos);
-  const side = _a.x * -gate.dir.z + _a.z * gate.dir.x;
-  if (gate.kind === 'ring') return Math.hypot(side, _a.y) < gate.size;
-  return Math.abs(side) < gate.size && Math.abs(_a.y) < gate.size;
+  const side = _a.dot(gate.side);
+  const top = _a.dot(gate.top);
+  if (gate.kind === 'ring') return Math.hypot(side, top) < gate.size;
+  return Math.abs(side) < gate.size && Math.abs(top) < gate.size;
 }
 
 const IDLE = new Color(0x3b5562);
@@ -57,7 +66,7 @@ export class GateSet {
     this.mats = gates.map(() => new MeshStandardNodeMaterial({ color: 0x111111, roughness: 0.4 }));
     gates.forEach((g, i) => {
       const o = new Group();
-      const q = new Quaternion().setFromAxisAngle(UP, g.yaw);
+      const q = g.quat;
       o.position.copy(g.pos);
       o.quaternion.copy(q);
       const S = g.size;
@@ -83,7 +92,7 @@ export class GateSet {
           collision.addSphere(c, 0.24, 'gate');
         }
         // A pole when the ground is near, otherwise it hangs from a balloon.
-        if (g.lift < 14) {
+        if (g.lift < 14 && !g.flat) {
           const h = g.lift - S + 0.4;
           if (h > 0.1) {
             add(new BoxGeometry(0.14, h, 0.14), frame, 0, -S - 0.2 - h / 2);
@@ -98,7 +107,7 @@ export class GateSet {
           add(new BoxGeometry(t, S * 2 + t * 2, 0.26), cloth, s * (S + t / 2 + 0.03), 0);
           led(0.04, S * 2, s * (S + 0.01), 0);
           solid(s * (S + t / 2 + 0.03), 0, t, S * 2 + t * 2, 0.26);
-          if (g.lift < 14) {
+          if (g.lift < 14 && !g.flat) {
             add(new BoxGeometry(0.1, leg, 0.1), frame, s * (S + t / 2), -S - t - leg / 2 + 0.05);
             solid(s * (S + t / 2), -S - t - leg / 2, 0.1, leg, 0.1);
           }

@@ -227,9 +227,34 @@ function broadleafGeometry(seed) {
   return s.geometry();
 }
 
+/** Low, open bush of several clumps. */
+function shrubGeometry(seed) {
+  const r = mulberry32(seed + 40);
+  const s = new Soup();
+  for (let k = 0; k < 9; k++) {
+    const a = (k / 9) * 6.28 + r();
+    const e = 0.18 + r() * 0.42;
+    const top = new Vector3(Math.cos(a) * e, 0.4 + r() * 0.42 * (1 - e), Math.sin(a) * e);
+    s.tube(new Vector3(top.x * 0.15, -0.05, top.z * 0.15), top, 0.022, 0.006, 5);
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const o = new Vector3(r() - 0.5, r() * 0.7 - 0.25, r() - 0.5).normalize();
+      const c = top.clone().addScaledVector(o, 0.1 + r() * 0.1);
+      const q = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), o);
+      const h = 0.12 + r() * 0.06;
+      const x = new Vector3(h, 0, 0).applyQuaternion(q);
+      const y = new Vector3(0, h, 0).applyQuaternion(q);
+      const m = o.clone().multiplyScalar(0.6).add(top).add(new Vector3(0, 0.25, 0)).normalize();
+      s.quad(c.clone().sub(x).sub(y), c.clone().add(x).sub(y), c.clone().add(x).add(y), c.clone().sub(x).add(y), [m, m, m, m], [[0, 0], [1, 0], [1, 1], [0, 1]], 1);
+    }
+  }
+  return s.geometry();
+}
+
 const SPECIES = {
   conifer: { make: coniferGeometry, twig: 'conifer', half: 0.29 },
   broadleaf: { make: broadleafGeometry, twig: 'leaf', half: 0.54 },
+  shrub: { make: shrubGeometry, twig: 'leaf', half: 0.86 },
 };
 
 const wind = uniform(0.4);

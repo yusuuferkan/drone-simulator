@@ -1,5 +1,5 @@
 import {
-  BufferAttribute, BufferGeometry, ClampToEdgeWrapping, DataTexture, FloatType, Group, LinearFilter, Mesh, MeshStandardNodeMaterial,
+  BufferAttribute, BufferGeometry, ClampToEdgeWrapping, DataTexture, FloatType, Group, LinearFilter, Mesh, 
   NearestFilter, NoColorSpace, RedFormat, RGBAFormat, UnsignedByteType, Color, Sphere, Vector3, LinearMipmapLinearFilter,
 } from 'three/webgpu';
 import {
@@ -112,8 +112,6 @@ export class Terrain {
     };
     const g1 = layer('grass', p.xz.div(3.1));
     const g2 = texture(surfaces.grass().map, p.zx.div(17)).rgb;
-    const d = layer('dirt', p.xz.div(4.3));
-    const s = layer('sand', p.xz.div(5.2));
     // Cliffs are projected from the side; the two walls blend by normal.
     const wx = pow(abs(geoN.x), 3);
     const wz = pow(abs(geoN.z), 3);
@@ -125,6 +123,8 @@ export class Terrain {
       const v = layer(name, a.div(far).add(0.37));
       return { c: mix(u.c, v.c, away.mul(0.8).add(0.1)), n: mix(u.n, v.n, away.mul(0.8).add(0.1)) };
     };
+    const d = twoScale('dirt', p.xz, 4.3, 37);
+    const s = twoScale('sand', p.xz, 5.2, 43);
     const ra = twoScale('rock', p.zy, 9, 71);
     const rb = twoScale('rock', p.xy, 9, 71);
     const rTop = twoScale('rock', p.xz, 11, 83);

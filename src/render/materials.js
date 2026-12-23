@@ -1,4 +1,4 @@
-import { MeshStandardNodeMaterial, MeshPhysicalNodeMaterial, Color, DoubleSide } from 'three/webgpu';
+import { AdditiveBlending, MeshBasicNodeMaterial, MeshStandardNodeMaterial, MeshPhysicalNodeMaterial, Color, DoubleSide } from 'three/webgpu';
 import {
   Fn, abs, attribute, cameraPosition, clamp, dot, float, floor, fract, max, mix, normalMap, positionWorld, sin, smoothstep,
   step, texture, time, uniform, uv, vec2, vec3, vertexColor, normalWorldGeometry, cameraViewMatrix, normalize,
@@ -29,11 +29,13 @@ function tiled(name, { metres, metalness = 0, strength = 1, roughMul = 1, tint =
   const nrh = texture(s.nrh, st);
   const noise = texture(noiseTexture(), positionWorld.xz.add(positionWorld.yy.mul(0.7)).div(37));
   const grime = noise.r.mul(0.5).add(0.72);
-  m.colorNode = texture(s.map, st).rgb.mul(vertexColor().rgb).mul(new Color(tint)).mul(grime);
-  m.normalNode = normalMap(unpackNormal(nrh, strength));
   // Rain sheen on upward faces: puddles collect in the noise minima.
-  const puddle = smoothstep(0.52, 0.38, noise.a).mul(smoothstep(0.7, 0.95, normalWorldGeometry.y)).mul(shared.wet);
-  m.roughnessNode = mix(nrh.b.mul(roughMul), float(0.06), puddle);
+  const up = smoothstep(0.7, 0.95, normalWorldGeometry.y).mul(shared.wet);
+  const puddle = smoothstep(0.42, 0.3, noise.a.add(nrh.a.sub(0.5).mul(0.25))).mul(up);
+  const damp = smoothstep(0.62, 0.34, noise.a).mul(up);
+  m.colorNode = texture(s.map, st).rgb.mul(vertexColor().rgb).mul(new Color(tint)).mul(grime).mul(damp.mul(-0.4).add(1)).mul(puddle.mul(-0.45).add(1));
+  m.normalNode = normalMap(unpackNormal(nrh, puddle.mul(-0.9).add(1).mul(strength)));
+  m.roughnessNode = mix(nrh.b.mul(roughMul), float(0.12), puddle).sub(damp.mul(0.12));
   m.metalnessNode = float(metalness);
   return m;
 }
@@ -89,6 +91,15 @@ const defs = {
     const m = new MeshStandardNodeMaterial({ roughness: 0.4 });
     m.colorNode = vertexColor().rgb.mul(0.2);
     m.emissiveNode = vertexColor().rgb.mul(mix(float(1.2), float(5), shared.night));
+    return m;
+  },
+  /** Additive lamp-light decal; vertex colour is radiance. */
+  pool: () => {
+    const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false });
+    const d = clamp(float(1).sub(uv().sub(0.5).length().mul(2)), 0, 1);
+    m.colorNode = vertexColor().rgb.mul(d.mul(d)).mul(shared.night);
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -2;
     return m;
   },
 };

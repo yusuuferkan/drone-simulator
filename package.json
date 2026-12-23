@@ -1,0 +1,21 @@
+{
+  "name": "drone-simulator",
+  "version": "0.1.0",
+  "description": "Browser drone simulator with rigid-body flight physics, RC transmitter support and procedural worlds",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  }
+}

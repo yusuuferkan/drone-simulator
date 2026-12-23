@@ -53,6 +53,8 @@ If the radio does not appear, check that the cable carries data, that the radio 
 | `Space` | arm and disarm |
 | `M` | flight mode |
 | `C` | camera |
+| `Z` `X` | zoom out and in |
+| `H` | hide or show the flight data |
 | `F` | speed profile |
 | `R` | restart |
 | `Esc` | pause |

@@ -62,14 +62,18 @@ function truck(color = 0x3f6f7c) {
 
 function tram() {
   const g = new Group();
-  for (const z of [-6.2, 6.2]) {
-    put(g, new BoxGeometry(2.5, 2.5, 11.8), plain(0xc2562c, { roughness: 0.3 }), 0, 1.75, z);
-    put(g, new BoxGeometry(2.54, 0.95, 11), lamp(0xffd9a0, 1.2), 0, 2.15, z);
-    put(g, new BoxGeometry(2.3, 0.3, 11.2), plain(0xe6e0d2), 0, 3.15, z);
-  }
-  put(g, new BoxGeometry(2.2, 2.2, 0.9), plain(0x20262a), 0, 1.7, 0);
-  for (const x of [-0.8, 0.8]) put(g, new BoxGeometry(0.4, 0.25, 0.06), lamp(0xfff0d0, 6), x, 1.0, -12.14);
-  return { group: g, size: 24, lift: 1.8 };
+  // Two cars that turn on their own; `at` is metres ahead of the coupling.
+  const cars = [6.2, -6.2].map((at) => {
+    const c = new Group();
+    put(c, new BoxGeometry(2.5, 2.5, 11.8), plain(0xc2562c, { roughness: 0.3 }), 0, 1.75, 0);
+    put(c, new BoxGeometry(2.54, 0.95, 11), lamp(0xffd9a0, 1.2), 0, 2.15, 0);
+    put(c, new BoxGeometry(2.3, 0.3, 11.2), plain(0xe6e0d2), 0, 3.15, 0);
+    if (at > 0) for (const x of [-0.8, 0.8]) put(c, new BoxGeometry(0.4, 0.25, 0.06), lamp(0xfff0d0, 6), x, 1.0, -5.94);
+    g.add(c);
+    return { group: c, at };
+  });
+  put(g, new CylinderGeometry(1.05, 1.05, 2.2, 20), plain(0x20262a), 0, 1.7, 0);
+  return { group: g, size: 24, lift: 1.8, cars };
 }
 
 const SUBJECTS = { boat, truck, tram };
@@ -111,9 +115,27 @@ export class Subject {
     let pitch = 0;
     if (this.tilt) {
       const h = this.size * 0.35;
-      pitch = Math.atan2(this.heightAt(p.x + d.x * h, p.z + d.z * h) - this.heightAt(p.x - d.x * h, p.z - d.z * h), 2 * h);
+      // Sample along the path: a straight line would leave the track in a bend.
+      const at = (o) => {
+        const q = this.curve.getPointAt((((this.s + o) / this.length) % 1 + 1) % 1);
+        return this.heightAt(q.x, q.z);
+      };
+      pitch = Math.max(-0.5, Math.min(0.5, Math.atan2(at(h) - at(-h), 2 * h)));
     }
     g.rotation.set(pitch, Math.atan2(-d.x, -d.z), 0, 'YXZ');
+    if (this.cars) {
+      g.rotation.set(0, 0, 0);
+      const on = (o) => this.curve.getPointAt((((this.s + o) / this.length) % 1 + 1) % 1);
+      for (const c of this.cars) {
+        // Bogies 4 m either side of the car's middle ride on the track.
+        const a = on(c.at + 4);
+        const b = on(c.at - 4);
+        a.y = this.heightAt(a.x, a.z);
+        b.y = this.heightAt(b.x, b.z);
+        c.group.position.addVectors(a, b).multiplyScalar(0.5).sub(p);
+        c.group.rotation.set(Math.atan2(a.y - b.y, 8), Math.atan2(b.x - a.x, b.z - a.z), 0, 'YXZ');
+      }
+    }
     for (const w of this.wheels || []) w.rotation.x -= (this.speed * dt) / this.radius;
     this.focus.copy(p);
     this.focus.y += this.lift;

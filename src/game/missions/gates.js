@@ -60,7 +60,7 @@ export class GateSet {
   constructor(gates, collision, night = 0) {
     this.group = new Group();
     this.gates = gates;
-    this.gain = night ? 5 : 2.2;
+    this.gain = night ? 1.1 : 2.2; // night exposure is long; a brighter gate blinds the camera
     const frame = plain(0x27333c, { roughness: 0.6 });
     const cloth = plain(0xe6e0d2, { roughness: 0.9 });
     this.mats = gates.map(() => new MeshStandardNodeMaterial({ color: 0x111111, roughness: 0.4 }));

@@ -32,6 +32,9 @@ export class Film extends Mission {
     const h = d.subject === 'boat' ? () => water : d.surface ? (x, z) => stage.surface(x, z, d.from) : (x, z) => stage.ground(x, z);
     this.subject = new Subject(d.subject, d.path, d.speed, h, d.subject !== 'boat');
     this.group.add(this.subject.group);
+    // Wait where the pilot starts, a little way ahead.
+    const at = d.spawn ?? stage.def.spawn;
+    this.start = this.subject.nearest(at.x, at.z) + (d.lead ?? 10);
     this.lastQ = new Quaternion();
     this.reset();
   }
@@ -42,7 +45,7 @@ export class Film extends Mission {
     this.parts = [0, 0, 0];
     this.now = { place: 0, size: 0, steady: 0, total: 0 };
     this.smooth = 0;
-    this.subject.s = 0;
+    this.subject.s = this.start;
     this.subject.place(0);
     this.lastQ.copy(this.game.view.camera.quaternion);
     this.turn = 0;
@@ -58,7 +61,8 @@ export class Film extends Mission {
   frame(dt) {
     const { view, rig, craft, stage } = this.game;
     if (dt <= 0) return;
-    this.subject.place(dt);
+    // It pulls away once the drone is in the air.
+    this.subject.place(this.running || this.done ? dt * Math.min(1, 0.1 + this.time / 3) : 0);
     if (this.done) return;
     const c = view.camera;
     if (!this.running && craft.input.armed && craft.body.contacts === 0) this.running = true;

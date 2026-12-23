@@ -165,6 +165,6 @@ export default {
       id: 'rim-supplies', type: 'delivery', name: 'Rim Supplies', craft: 'heron', pickup: [112, -30], drops: [[182, -62], [20, 214], [-120, 60]], medals: [170, 230, 320],
     },
     { id: 'dry-lake', type: 'landing', name: 'Dry Lake', craft: 'albatross', side: -1, width: 130, medals: [850, 650, 400] },
-    { id: 'canyon-survey', type: 'patrol', name: 'Gorge Survey', craft: 'tern', points: [[-430, -10], [-250, -120], [-70, -30], [60, 150], [362, 14], [334, -176], [130, -70]], radius: 36, roof: 90, medals: [105, 135, 190] },
+    { id: 'canyon-survey', type: 'patrol', name: 'Gorge Survey', craft: 'tern', points: [[-430, -10], [-250, -120], [-70, -30], [60, 150], [362, 14], [334, -176], [130, -70]], radius: 40, roof: 130, medals: [105, 145, 220] },
   ],
 };

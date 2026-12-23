@@ -213,17 +213,34 @@ export function install(game) {
     s.cam = Math.max(-1, Math.min(1, ((g.view.camera.getWorldDirection(new p.constructor()).y) - (f.y - p.y) / Math.hypot(d, f.y - p.y)) * -3));
     return { x: f.x + ((p.x - f.x) / d) * dist + v.x * 1.2, y: f.y + up, z: f.z + ((p.z - f.z) / d) * dist + v.z * 1.2, look: f };
   }, { gain: 0.12 });
+  /** Film pilot that flies the subject's own path, `back` metres behind it. */
+  window.tail = ({ back = 14, up = 5 } = {}) => {
+    const crumbs = [];
+    return hold((g, s) => {
+      const m = g.mission;
+      const f = m.subject.focus;
+      const p = g.craft.body.pos;
+      if (!crumbs.length || crumbs[crumbs.length - 1].distanceTo(f) > 1) crumbs.push(f.clone());
+      const c = crumbs[Math.max(0, crumbs.length - 1 - back)];
+      const d = Math.hypot(p.x - f.x, p.z - f.z) || 1;
+      s.cam = Math.max(-1, Math.min(1, (g.view.camera.getWorldDirection(new p.constructor()).y - (f.y - p.y) / Math.hypot(d, f.y - p.y)) * -3));
+      const v = crumbs.length > back ? m.subject.vel : { x: 0, z: 0 };
+      return { x: c.x + v.x * 1.2, y: Math.max(c.y, f.y) + up, z: c.z + v.z * 1.2, look: f };
+    }, { gain: 0.12 });
+  };
   /** Wing pilot over survey points. */
-  window.surveyor = (o) => wing((g) => {
+  window.surveyor = (o, pick) => wing((g) => {
     const m = g.mission;
     const p = g.craft.body.pos;
-    let b = null;
-    for (const q of m.sites) if (!q.hit && (!b || q.pos.distanceTo(p) < b.pos.distanceTo(p))) b = q;
+    // Keep the chosen point until it is done, or the plane circles between two.
+    let b = pick && !pick.hit && m.sites.includes(pick) ? pick : null;
+    if (!b) for (const q of m.sites) if (!q.hit && (!b || q.pos.distanceTo(p) < b.pos.distanceTo(p))) b = q;
+    pick = b;
     if (!b) return null;
     // Stay above the terrain on the way in.
     let floor = b.pos.y;
     for (let k = 1; k < 9; k++) floor = Math.max(floor, g.stage.surface(p.x + ((b.pos.x - p.x) * k) / 8, p.z + ((b.pos.z - p.z) * k) / 8));
-    return { x: b.pos.x, y: Math.max(b.pos.y + m.roof * 0.55, floor + 14), z: b.pos.z };
+    return { x: b.pos.x, y: Math.max(b.pos.y + m.roof * 0.55, floor + 9), z: b.pos.z };
   }, o);
   /** Wing pilot along fixed waypoints, for patrols that need a line of their own. */
   window.route = (pts, o) => {

@@ -90,6 +90,17 @@ export class Subject {
     this.vel = new Vector3();
     this.place(0);
   }
+  /** Distance along the path of the point closest to (x, z). */
+  nearest(x, z) {
+    let best = 1e9;
+    let at = 0;
+    for (let i = 0; i < 400; i++) {
+      const p = this.curve.getPointAt(i / 400);
+      const d = Math.hypot(p.x - x, p.z - z);
+      if (d < best) { best = d; at = (i / 400) * this.length; }
+    }
+    return at;
+  }
   place(dt) {
     this.s = (this.s + this.speed * dt) % this.length;
     const p = this.curve.getPointAt(this.s / this.length);

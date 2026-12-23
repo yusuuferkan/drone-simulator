@@ -169,6 +169,61 @@ export function install(game) {
       (near ? slow : fly1)(t, s, g);
     };
   };
+  /** Velocity-stick pilot for the camera drone. `next(g)` gives {x, y, z, look?}. */
+  window.hold = (next, { gain = 0.09, max = 1 } = {}) => (t, s, g) => {
+    const b = g.craft.body;
+    const p = next(g, s);
+    if (!p) return;
+    const q = b.quat;
+    const yaw = Math.atan2(2 * (q.x * q.z + q.w * q.y), 1 - 2 * (q.x ** 2 + q.y ** 2));
+    const c = (v, m = 1) => Math.max(-m, Math.min(m, v));
+    const ex = p.x - b.pos.x;
+    const ez = p.z - b.pos.z;
+    s.pitch = c((-ex * Math.sin(yaw) - ez * Math.cos(yaw)) * gain, max);
+    s.roll = c((ex * Math.cos(yaw) - ez * Math.sin(yaw)) * gain, max);
+    s.throttle = 0.5 + c((p.y - b.pos.y) * 0.25, 0.5);
+    const L = p.look ?? (Math.hypot(ex, ez) > 6 ? p : null);
+    let e = L ? Math.atan2(-(L.x - b.pos.x), -(L.z - b.pos.z)) - yaw : 0;
+    e = Math.atan2(Math.sin(e), Math.cos(e));
+    s.yaw = c(-e * 1.2);
+  };
+  /** Delivery pilot: hook, climb over everything, lower the parcel. */
+  window.courier = () => hold((g) => {
+    const m = g.mission;
+    if (m.done) return null;
+    const p = g.craft.body.pos;
+    const goal = m.carry ? m.pads[m.i + 1] : m.pads[0];
+    const off = Math.hypot(goal.x - p.x, goal.z - p.z);
+    const top = Math.max(...m.pads.map((q) => q.y)) + 45;
+    let y = top;
+    if (off < 0.7) y = m.carry ? goal.y + 1.7 : goal.y + 1.1;
+    else if (off < 3) y = Math.max(p.y - 0.2, goal.y + (m.carry ? 2.6 : 1.4));
+    // Straight up first, sideways only once clear.
+    if (off > 3 && p.y < top - 8) return { x: p.x, y, z: p.z };
+    return { x: goal.x, y: off < 0.7 ? Math.max(y, p.y - 2.4) : y, z: goal.z };
+  }, { gain: 0.1 });
+  /** Film pilot: trails the subject at a fixed offset, camera on it. */
+  window.cameraman = ({ dist = 15, up = 6 } = {}) => hold((g, s) => {
+    const m = g.mission;
+    const f = m.subject.focus;
+    const v = m.subject.vel;
+    const p = g.craft.body.pos;
+    const d = Math.hypot(p.x - f.x, p.z - f.z) || 1;
+    s.cam = Math.max(-1, Math.min(1, ((g.view.camera.getWorldDirection(new p.constructor()).y) - (f.y - p.y) / Math.hypot(d, f.y - p.y)) * -3));
+    return { x: f.x + ((p.x - f.x) / d) * dist + v.x * 1.2, y: f.y + up, z: f.z + ((p.z - f.z) / d) * dist + v.z * 1.2, look: f };
+  }, { gain: 0.12 });
+  /** Wing pilot over survey points. */
+  window.surveyor = (o) => wing((g) => {
+    const m = g.mission;
+    const p = g.craft.body.pos;
+    let b = null;
+    for (const q of m.sites) if (!q.hit && (!b || q.pos.distanceTo(p) < b.pos.distanceTo(p))) b = q;
+    if (!b) return null;
+    // Stay above the terrain on the way in.
+    let floor = b.pos.y;
+    for (let k = 1; k < 9; k++) floor = Math.max(floor, g.stage.surface(p.x + ((b.pos.x - p.x) * k) / 8, p.z + ((b.pos.z - p.z) * k) / 8));
+    return { x: b.pos.x, y: Math.max(b.pos.y + m.roof * 0.55, floor + 14), z: b.pos.z };
+  }, o);
   /** Look for obstacles inside gates, hoops and pads and on the straight lines between them. */
   window.audit = async (map) => {
     const { MAPS } = await import('./world/maps/index.js');

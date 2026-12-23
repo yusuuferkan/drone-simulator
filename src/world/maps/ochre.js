@@ -12,14 +12,16 @@ const WATER = 7;
 const TOP = 118;
 const RIVER = [[-800, 260], [-560, 200], [-420, -10], [-250, -120], [-70, -30], [60, 150], [240, 175], [365, 15], [330, -180], [480, -330], [800, -390]];
 const SLOT = [[-70, -30], [-40, -110], [-90, -190], [-30, -270], [-80, -360], [-40, -470]];
-const STRIP = { x: -400, z: -420, yaw: 0.9, w: 14, l: 300 };
+const STRIP = { x: -400, z: -420, yaw: 2.33, w: 14, l: 300 };
+// Lake bed: wide enough for a whole landing pattern.
+const PAN = { x: -372, z: -391, yaw: 2.33, w: 360, l: 620 };
 const CAMP = { x: 130, z: -70, yaw: 0.2, w: 130, l: 100 };
 
 async function build({ renderer, q }) {
   const n = new Noise2D(77);
   const height = (x, z) => {
     const wob = n.fbm(x / 130, z / 130, 4) * 26 + n.fbm(x / 28, z / 28, 3) * 6;
-    const flats = Math.max(padMask(x, z, { ...STRIP, w: 60, l: 360 }, 60), padMask(x, z, CAMP, 35));
+    const flats = Math.max(padMask(x, z, PAN, 80), padMask(x, z, CAMP, 35));
     let top = TOP + n.fbm(x / 90, z / 90, 4) * 6;
     // Two generations of tables standing on the plateau.
     const m1 = n.fbm(x / 330 + 4, z / 330 - 2, 4);
@@ -44,7 +46,7 @@ async function build({ renderer, q }) {
     const rock = smooth(0.5, 0.85, slope + v * 0.2);
     const wet = smooth(WATER + 3.5, WATER + 1.2, h + v * 2);
     const scrub = smooth(0.05, 0.3, n.fbm(x / 60, z / 60, 4)) * 0.6 * (1 - smooth(0.2, 0.5, slope)) + wet * 0.5;
-    const pan = padMask(x, z, { ...STRIP, w: 60, l: 360 }, 30);
+    const pan = padMask(x, z, { ...PAN, w: 250, l: 500 }, 90) * smooth(-0.25, 0.1, v + padMask(x, z, { ...STRIP, w: 60, l: 360 }, 40));
     return [scrub * (1 - pan), 0.5 * (1 - rock) + 0.1, rock, (0.45 + wet + pan) * (1 - rock)];
   };
   const terrain = new Terrain({ size: 1536, n: 769, height, splat, look: { grass: 0xc4b478, dirt: 0xe0a074, rock: 0xdc9a70, sand: 0xe0b48c, strata: 1 } });
@@ -162,7 +164,7 @@ export default {
     {
       id: 'rim-supplies', type: 'delivery', name: 'Rim Supplies', craft: 'heron', pickup: [112, -30], drops: [[182, -62], [20, 214], [-120, 60]], medals: [170, 230, 320],
     },
-    { id: 'dry-lake', type: 'landing', name: 'Dry Lake', craft: 'albatross', width: 130, medals: [850, 650, 400] },
+    { id: 'dry-lake', type: 'landing', name: 'Dry Lake', craft: 'albatross', side: -1, width: 130, medals: [850, 650, 400] },
     { id: 'canyon-survey', type: 'patrol', name: 'Gorge Survey', craft: 'tern', points: [[-430, -10], [-250, -120], [-70, -30], [60, 150], [362, 14], [334, -176], [130, -70]], radius: 36, roof: 90, medals: [105, 135, 190] },
   ],
 };

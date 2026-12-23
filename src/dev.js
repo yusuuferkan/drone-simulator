@@ -28,7 +28,8 @@ export function install(game) {
     const dx = p.x - b.pos.x;
     const dz = p.z - b.pos.z;
     const d = Math.hypot(dx, dz) || 1;
-    const v = Math.min(speed, 2 + d * 1.6);
+    // Climb along the line to the point, not underneath it.
+    const v = Math.min(speed, 2 + d * 1.6, 0.6 + (4.5 * d) / Math.max(0.1, Math.abs((height ?? p.y) - b.pos.y) - 1));
     const ax = ((dx / d) * v - b.vel.x) * 1.6;
     const az = ((dz / d) * v - b.vel.z) * 1.6;
     const fx = 2 * (b.quat.x * b.quat.z + b.quat.w * b.quat.y);
@@ -146,7 +147,7 @@ export function install(game) {
         if (!free(from, a)) {
           let best = 1e9;
           let pick = null;
-          for (const f of [0, 0.25, 0.5, 0.75, 1]) for (let x = -24; x <= 24; x += 6) for (let z = -24; z <= 24; z += 6) for (let y = 0; y <= 48; y += 6) {
+          for (const f of [0, 0.25, 0.5, 0.75, 1]) for (let x = -36; x <= 36; x += 6) for (let z = -36; z <= 36; z += 6) for (let y = 0; y <= 78; y += 6) {
             const c = from.clone().lerp(a, f).add(new V(x, y, z));
             const L = from.distanceTo(c) + c.distanceTo(a);
             if (L < best && free(from, c) && free(c, a)) { best = L; pick = c; }
@@ -224,6 +225,15 @@ export function install(game) {
     for (let k = 1; k < 9; k++) floor = Math.max(floor, g.stage.surface(p.x + ((b.pos.x - p.x) * k) / 8, p.z + ((b.pos.z - p.z) * k) / 8));
     return { x: b.pos.x, y: Math.max(b.pos.y + m.roof * 0.55, floor + 14), z: b.pos.z };
   }, o);
+  /** Wing pilot along fixed waypoints, for patrols that need a line of their own. */
+  window.route = (pts, o) => {
+    let k = 0;
+    return wing((g) => {
+      const p = g.craft.body.pos;
+      if (Math.hypot(pts[k][0] - p.x, pts[k][2] - p.z) < 40) k = (k + 1) % pts.length;
+      return { x: pts[k][0], y: pts[k][1], z: pts[k][2] };
+    }, o);
+  };
   /** Look for obstacles inside gates, hoops and pads and on the straight lines between them. */
   window.audit = async (map) => {
     const { MAPS } = await import('./world/maps/index.js');
@@ -251,6 +261,10 @@ export function install(game) {
         }
       };
       const m = game.mission;
+      const R = MAPS[map].bounds * 0.92;
+      for (const [i, p] of [...(m.points || []), ...(m.sites || []).map((s) => s.aim), ...(m.gates || []).map((g) => g.pos), ...(m.pads || [])].entries()) {
+        if (Math.hypot(p.x, p.z) > R || p.y > MAPS[map].ceiling) out.push(`${def.id} point ${i}: OUT OF BOUNDS ${p.toArray().map((v) => v.toFixed(0))}`);
+      }
       const start = game.craft.body.pos.clone();
       start.y += 1;
       const sh = hit(start, 0.5);

@@ -302,7 +302,7 @@ export default {
   blurb: 'Floodlit cranes, container alleys and a neon quarter behind the yard, with a lit runway on the pier.',
   swatch: ['#0c1626', '#e0862c', '#18a8c8'],
   build,
-  bounds: 480,
+  bounds: 540,
   ceiling: 380,
   wind: { speed: 3, heading: 2.7, gust: 0.7 },
   sky: {
@@ -331,7 +331,7 @@ export default {
       spawn: { x: -110, z: -6, yaw: 3.1, y: 2 }, medals: [780, 600, 400],
     },
     { id: 'night-drop', type: 'delivery', name: 'Night Drop', craft: 'heron', pickup: [-110, -30], drops: [[0, -240], [51.6, 25, 11], [215, -110]], medals: [190, 255, 350] },
-    { id: 'pier-landing', type: 'landing', name: 'Pier Landing', craft: 'albatross', runway: PIER, side: 1, width: 170, medals: [820, 620, 380] },
+    { id: 'pier-landing', type: 'landing', name: 'Pier Landing', craft: 'albatross', runway: PIER, side: -1, width: 170, medals: [820, 620, 380] },
     { id: 'bay-watch', type: 'patrol', name: 'Harbour Watch', craft: 'tern', points: [[-152, 300], [90, 310], [330, 330], [270, 130], [40, 150], [-90, 130]], radius: 42, roof: 110, medals: [90, 115, 160] },
   ],
 };

@@ -23,12 +23,14 @@ const CORE = {
   '1,1': 'O36', '2,1': 'T88', '1,2': 'F22', '2,2': 'L9', '1,3': 'T76', '-2,1': 'F20', '-2,2': 'L8', '-2,3': 'O30',
 };
 
+const inPark = (x, z, m = 3) => rectDistance(x, z, PARK) < m;
+
 async function build({ renderer, q }) {
   const n = new Noise2D(21);
   const height = (x, z) => {
-    let h = 0;
+    let h = -0.6;
     const park = padMask(x, z, PARK, 0.1) ? smooth(0, 26, -rectDistance(x, z, PARK)) : 0;
-    h += park * (1.6 + n.fbm(x / 46, z / 46, 4) * 7);
+    h += park * (2.2 + n.fbm(x / 46, z / 46, 4) * 7);
     const pond = Math.hypot((x + 20) / 1.4, z - 235) - 22;
     h -= smooth(9, -8, pond) * 3.2 * park;
     if (x > 430) h -= smooth(430, 446, x) * 9;
@@ -52,18 +54,28 @@ async function build({ renderer, q }) {
   // Streets.
   for (let i = -5; i < 5; i++) {
     const c = i * P + P / 2;
-    b.box('asphalt', c, -0.42, 0, 26, 1, 844, { color: 0xb4b4b4 });
-    b.box('asphalt', 0, -0.425, c, 844, 1, 26, { color: 0xb4b4b4 });
+    // The park interrupts one avenue and two cross streets.
+    const lay = (x, z, w, l) => b.box('asphalt', x, -0.42, z, w, 1, l, { color: 0xc6bfb4 });
+    if (i === -1) {
+      lay(c, -182, 26, 480);
+      lay(c, 362, 26, 120);
+    } else lay(c, 0, 26, 844);
+    if (i === 1 || i === 2) {
+      lay(-272, c, 300, 26);
+      lay(227, c, 390, 26);
+    } else lay(0, c, 844, 26);
     for (let s = -420; s < 420; s += 9) {
       if (Math.abs((((s + 4.5) % P) + P) % P - P / 2) < 15) continue;
+      const cutV = i === -1 && s > 50 && s < 306;
+      const cutH = (i === 1 || i === 2) && s > -126 && s < 36;
       const rail = (a, z0, z1) => Math.abs(c) === a && s > z0 && s < z1;
-      if (!rail(135, -150, 60)) b.box('paint', c, 0.09, s, 0.16, 0.02, 4, { color: 0xe8e2d0, collide: false, skip: [0, 1, 3, 4, 5] });
-      if (!((c === -135 || c === 45) && Math.abs(s) < 150)) b.box('paint', s, 0.085, c, 4, 0.02, 0.16, { color: 0xe8e2d0, collide: false, skip: [0, 1, 3, 4, 5] });
+      if (!cutV && !rail(135, -150, 60)) b.box('paint', c, 0.09, s, 0.16, 0.02, 4, { color: 0xe8e2d0, collide: false, skip: [0, 1, 3, 4, 5] });
+      if (!cutH && !((c === -135 || c === 45) && Math.abs(s) < 150)) b.box('paint', s, 0.085, c, 4, 0.02, 0.16, { color: 0xe8e2d0, collide: false, skip: [0, 1, 3, 4, 5] });
     }
     for (let k = -4; k <= 4; k++)
       for (const e of [-1, 1])
         for (let u = -10; u <= 10; u += 2.5) {
-          if (Math.abs(i) > 3 || Math.abs(k) > 3) continue;
+          if (Math.abs(i) > 3 || Math.abs(k) > 3 || inPark(c + u, k * P + e * 29)) continue;
           b.box('paint', c + u, 0.092, k * P + e * 29, 1.1, 0.02, 3, { color: 0xddd6c6, collide: false, skip: [0, 1, 3, 4, 5] });
         }
   }
@@ -204,12 +216,12 @@ async function build({ renderer, q }) {
       if (Math.abs((((s + 45) % P) + P) % P - P / 2) > 28) continue;
       const c = i * P + P / 2;
       for (const e of [-1, 1]) {
-        if (r() < 0.4) car(G, c + e * 11.4, -0.22, s, 0, r);
-        if (r() < 0.4) car(G, s, -0.22, c + e * 11.4, Math.PI / 2, r);
+        if (r() < 0.4 && !inPark(c + e * 11.4, s)) car(G, c + e * 11.4, -0.22, s, 0, r);
+        if (r() < 0.4 && !inPark(s, c + e * 11.4)) car(G, s, -0.22, c + e * 11.4, Math.PI / 2, r);
       }
-      if (r() < 0.25) car(G, c + (r() < 0.5 ? 6 : -6), -0.22, s, 0, r);
+      if (r() < 0.25 && !inPark(c, s, 9)) car(G, c + (r() < 0.5 ? 6 : -6), -0.22, s, 0, r);
     }
-  for (let i = -2; i < 2; i++) for (let k = -2; k < 3; k++) for (const e of [-1, 1]) lampPost(b, lights, i * P + P / 2 + e * 14, 0.3, k * P + 20, e > 0 ? Math.PI : 0, { pool: 0, intensity: 0 });
+  for (let i = -2; i < 2; i++) for (let k = -2; k < 3; k++) for (const e of [-1, 1]) if (!inPark(i * P + P / 2 + e * 14, k * P + 20)) lampPost(b, lights, i * P + P / 2 + e * 14, 0.3, k * P + 20, e > 0 ? Math.PI : 0, { pool: 0, intensity: 0 });
   lights.length = 0;
 
   // Park pavilion and embankment.
@@ -247,8 +259,8 @@ export default {
   ceiling: 380,
   wind: { speed: 3.8, heading: 1.2, gust: 1.1 },
   sky: {
-    sun: [36, 118], zenith: 0x2a6cc0, horizon: 0xc4d6e2, ground: 0x8a8a86, glow: 0xffe6bc, glowGain: 0.7,
-    sunColor: 0xffecd2, sunIntensity: 5, clouds: 0.34, cloudLit: 0xffffff, cloudDark: 0xa8b4c0, fog: 0.0007, fogFalloff: 0.006, fogBase: 0, ambient: 1.25, exposure: 1.35,
+    sun: [36, 118], zenith: 0x3a74b8, horizon: 0xd2d8da, ground: 0x8a8a86, glow: 0xffe6bc, glowGain: 0.7,
+    sunColor: 0xffe9c8, sunIntensity: 5.6, clouds: 0.4, cloudLit: 0xffffff, cloudDark: 0xa8b4c0, fog: 0.00045, fogFalloff: 0.006, fogBase: 0, ambient: 1.0, exposure: 1.4,
   },
   spawn: { x: -45, z: 110, yaw: 0 },
   pilot: { x: -42, z: 116 },

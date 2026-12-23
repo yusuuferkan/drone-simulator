@@ -56,7 +56,7 @@ function facade({ glass, frame, lit, bayRatio = 0.12, sill = 0.24 }) {
   const wall = texture(s.map, g.mul(0.8)).rgb;
   const noise = texture(noiseTexture(), positionWorld.xz.add(positionWorld.y).div(53));
   const blind = step(0.72, h(3.1)).mul(step(f.y, 0.93).mul(step(h(9.7).mul(0.6).add(0.3), f.y)));
-  const glassCol = mix(rgb(glass), vec3(0.62, 0.6, 0.55), blind.mul(0.75)).mul(h(1.7).mul(0.35).add(0.8));
+  const glassCol = mix(rgb(glass), vec3(0.4, 0.38, 0.34), blind.mul(0.7)).mul(h(1.7).mul(0.35).add(0.8));
   m.colorNode = mix(wall.mul(new Color(frame)).mul(vertexColor().rgb).mul(noise.r.mul(0.4).add(0.78)), glassCol, win);
   m.roughnessNode = mix(float(0.82), mix(float(0.07), float(0.6), blind), win);
   m.metalnessNode = win.mul(float(1).sub(blind)).mul(0.75);

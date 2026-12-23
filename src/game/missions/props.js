@@ -26,7 +26,7 @@ function boat() {
   }
   hull.computeVertexNormals();
   put(g, hull, plain(0xe6e0d2, { roughness: 0.35 }), 0, 0.25, 0);
-  put(g, new BoxGeometry(2.62, 0.16, 6.2), plain(0xc2562c), 0, 0.62, 0.7).scale.x = 1.01;
+  put(g, new BoxGeometry(2.7, 0.16, 4.4), plain(0xc2562c), 0, 0.62, 1.62);
   put(g, new BoxGeometry(1.7, 1.25, 2.3), plain(0x8a5c3a, { roughness: 0.7 }), 0, 1.35, 0.5);
   put(g, new BoxGeometry(1.74, 0.5, 2.0), plain(0x16222a, { roughness: 0.1, metalness: 0.4 }), 0, 1.6, 0.42);
   put(g, new BoxGeometry(2.0, 0.1, 2.8), plain(0xe6e0d2), 0, 2.02, 0.5);

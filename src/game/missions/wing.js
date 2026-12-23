@@ -81,7 +81,7 @@ export class Landing extends WingMission {
     this.down = null;
     this.stopped = 0;
     this.bounces = 0;
-    this.air = false;
+    this.air = 0;
     this._show();
   }
 
@@ -126,8 +126,8 @@ export class Landing extends WingMission {
         this.down.sink = -this.last.y;
         this.down.offset = l.side;
         this.game.toast(this.down.onRunway === false ? 'Off the runway' : `Touchdown ${this.down.sink.toFixed(1)} m/s`);
-      } else if (this.air) this.bounces++;
-      this.air = false;
+      } else if (this.air > 0.25) this.bounces++;
+      this.air = 0;
       this.stopped = b.vel.length() < 1.2 ? this.stopped + dt : 0;
       if (this.stopped > 0.8) {
         const d = this.down;
@@ -135,7 +135,7 @@ export class Landing extends WingMission {
           ['Sink rate', `${d.sink.toFixed(1)} m/s`], ['Off centreline', `${Math.abs(d.offset).toFixed(1)} m`], ['Bounces', String(this.bounces)], ['Time', clock(this.time)],
         ]);
       }
-    } else if (this.down) this.air = true;
+    } else if (this.down) this.air += dt;
     this.last.copy(b.vel);
   }
 

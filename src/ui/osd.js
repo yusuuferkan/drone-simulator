@@ -102,7 +102,7 @@ export class Osd {
     const H = this.h;
     const m = S.units === 'metric';
     const spd = b.vel.length() * (m ? 3.6 : 2.237);
-    const agl = b.pos.y - stage.surface(b.pos.x, b.pos.z, b.pos.y);
+    const agl = b.pos.y - Math.max(stage.world.waterLevel ?? -1e9, stage.surface(b.pos.x, b.pos.z, b.pos.y));
     const alt = (b.pos.y - game.home.y) * (m ? 1 : 3.281);
     // Left: speed and energy. Right: height and home.
     const y0 = H - pad;

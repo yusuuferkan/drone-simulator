@@ -49,6 +49,65 @@ export function install(game) {
     const want = Math.max(0.2, (1 + ((vy - b.vel.y) * 3) / 9.81) / Math.max(0.4, upY));
     s.throttle = c.input.mode === 'hold' ? 0.5 + vy / 10 : Math.max(0, Math.min(1, (c.dutyFor(c.hoverOmega() * Math.sqrt(want)) - idle) / (1 - idle)));
   };
+  /** Waypoint pilot for the wings; lands when the mission has no point left. */
+  window.wing = (next, { cruise = 0.55 } = {}) => {
+    let touch = false;
+    let away = false;
+    return (t, s, g) => {
+      const b = g.craft.body;
+      const { x, y, z, w } = b.quat;
+      const fx = -2 * (x * z + w * y);
+      const fy = -2 * (y * z - w * x);
+      const fz = -(1 - 2 * (x * x + y * y));
+      const pitch = Math.asin(fy);
+      const bank = Math.asin(-2 * (x * y + w * z));
+      const clamp = (v, a, c) => Math.max(a, Math.min(c, v));
+      const p = next(g);
+      const strip = g.mission?.strip;
+      const l = strip?.local(b.pos);
+      let head;
+      let want;
+      s.yaw = 0;
+      if (p) {
+        head = Math.atan2(-(p.x - b.pos.x), -(p.z - b.pos.z));
+        want = clamp((p.y - b.pos.y) * 0.025, -0.16, 0.24);
+        s.throttle = p.y > b.pos.y + 6 || b.vel.length() < 15 ? 1 : cruise;
+      } else {
+        const a = strip.at(l.along + 45, 0);
+        const ground = g.stage.surface(strip.x, strip.z, strip.from);
+        const h = b.pos.y - ground;
+        head = Math.atan2(-(a.x - b.pos.x), -(a.z - b.pos.z));
+        const path = Math.max(0, (-strip.l * 0.25 - l.along) * 0.12);
+        const sink = h < 3 ? -0.5 : clamp((path - h) * 0.5, -3, 1) - 1.4;
+        want = clamp((sink - b.vel.y) * 0.09, -0.15, 0.13);
+        const v = g.craft.airspeed;
+        s.throttle = h < 2.5 ? 0 : clamp(0.25 + (15 - v) * 0.12, 0, 1);
+        touch ||= b.contacts > 0;
+        if (touch) { want = 0; s.throttle = 0; }
+      }
+      let e = Math.atan2(Math.sin(head - Math.atan2(-fx, -fz)), Math.cos(head - Math.atan2(-fx, -fz)));
+      // Too close to turn in: fly on and come round again.
+      const far = p ? Math.hypot(p.x - b.pos.x, p.z - b.pos.z) : 1e9;
+      if (far < 100 && Math.abs(e) > 0.9) away = true;
+      if (far > 170 || Math.abs(e) < 0.5) away = false;
+      if (away) e = 0;
+      const roll = touch ? 0 : clamp(-e * 1.4, -0.75, 0.75);
+      if (touch || !p) s.yaw = clamp(-e * 1.5, -0.6, 0.6);
+      s.roll = clamp((roll - bank) * 4, -1, 1);
+      s.pitch = clamp(-(want - pitch) * 2.8, -1, 1);
+    };
+  };
+  /** Launch a mission and let a script fly it to the end; returns a log. */
+  window.runM = async (map, craft, mission, script, { max = 120, step = 5, draw = 2 } = {}) => {
+    await game.launch({ map, craft, mission });
+    game.arm(true);
+    const log = [];
+    for (let t = 0; t < max && game.state === 'fly'; t += step) {
+      const a = await fly(step, script, { draw });
+      log.push([a.pos.map((v) => v.toFixed(0)).join(' '), a.vel, a.crashed ? 'CRASH' : '', game.mission.hud()?.left].join('|'));
+    }
+    return JSON.stringify([game.state, +game.mission.time.toFixed(2), log]);
+  };
   /** Free camera still. */
   window.shot = async (p, t, fov = 85) => {
     view.renderer.setAnimationLoop(null);

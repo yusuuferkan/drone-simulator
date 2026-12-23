@@ -98,13 +98,13 @@ export function install(game) {
     };
   };
   /** Launch a mission and let a script fly it to the end; returns a log. */
-  window.runM = async (map, craft, mission, script, { max = 120, step = 5, draw = 2 } = {}) => {
+  window.runM = async (map, craft, mission, script, { max = 120, step = 5, draw = 2, patience = 40 } = {}) => {
     await game.launch({ map, craft, mission });
     game.arm(true);
     const log = [];
     let mark = '';
     let idle = 0;
-    for (let t = 0; t < max && game.state === 'fly' && idle < 40; t += step) {
+    for (let t = 0; t < max && game.state === 'fly' && idle < patience; t += step) {
       const now = `${game.mission.passed ?? game.mission.found ?? game.mission.i ?? t}`;
       idle = now === mark ? idle + step : 0;
       mark = now;
